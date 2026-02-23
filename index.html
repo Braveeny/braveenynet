@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BRAVEEN WiFi Payment Manager - Local</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .customer-card {
+            transition: all 0.3s ease;
+            animation: slideIn 0.4s ease-out;
+        }
+        .customer-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .pulse-alert {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: .5;
+            }
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="glass-panel rounded-2xl p-6 mb-6 shadow-xl">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="bg-gradient-to-r from-blue-600 to-purple-600 p-3 rounded-xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 text-white"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold gradient-text">BRAVEEN</h1>
+                        <p class="text-gray-500 text-sm">WiFi Payment Management System</p>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="openBulkReminderModal()" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><line x1="12" y1="11" x2="12" y2="11"/><line x1="8" y1="11" x2="8" y2="11"/><line x1="16" y1="11" x2="16" y2="11"/></svg>
+                        Send Reminders
+                    </button>
+                    <button onclick="openModal()" class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                        Add Customer
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="glass-panel rounded-xl p-4 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Total Customers</p>
+                        <p class="text-2xl font-bold text-gray-800" id="totalCustomers">0</p>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-blue-600"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-panel rounded-xl p-4 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Active Payments</p>
+                        <p class="text-2xl font-bold text-green-600" id="activePayments">0</p>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-green-600"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-panel rounded-xl p-4 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Due Soon (3 days)</p>
+                        <p class="text-2xl font-bold text-yellow-600" id="dueSoon">0</p>
+                    </div>
+                    <div class="bg-yellow-100 p-3 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-yellow-600"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-panel rounded-xl p-4 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Overdue</p>
+                        <p class="text-2xl font-bold text-red-600" id="overdueCount">0</p>
+                    </div>
+                    <div class="bg-red-100 p-3 rounded-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-red-600"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="glass-panel rounded-xl p-4 mb-6 shadow-lg">
+            <div class="relative">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="searchInput" placeholder="Search by name, house number, or mobile..." 
+                    class="w-full pl-12 pr-4 py-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                    oninput="filterCustomers()">
+            </div>
+        </div>
+
+        <!-- Customer Grid -->
+        <div id="customerGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Cards will be inserted here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden glass-panel rounded-2xl p-12 text-center shadow-lg">
+            <div class="bg-gray-100 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-12 h-12 text-gray-400"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+            </div>
+            <h3 class="text-xl font-semibold text-gray-700 mb-2">No Customers Yet</h3>
+            <p class="text-gray-500 mb-6">Start by adding your first WiFi customer</p>
+            <button onclick="openModal()" class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all">
+                Add First Customer
+            </button>
+        </div>
+    </div>
+
+    <!-- Bulk Reminder Modal -->
+    <div id="bulkReminderModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 backdrop-blur-sm overflow-y-auto">
+        <div class="glass-panel rounded-2xl w-full max-w-2xl p-6 shadow-2xl transform transition-all scale-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6 sticky top-0 bg-white/95 backdrop-blur p-4 -mx-6 -mt-6 rounded-t-2xl border-b">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Send Payment Reminders</h2>
+                    <p class="text-sm text-gray-500 mt-1">Remind customers about their outstanding dues</p>
+                </div>
+                <button onclick="closeBulkReminderModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            
+            <div class="mb-6 bg-blue-50 p-4 rounded-xl border border-blue-200">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm font-medium text-blue-800">Total Customers Needing Reminders:</span>
+                    <span class="text-2xl font-bold text-blue-600" id="totalReminders">0</span>
+                </div>
+                <p class="text-xs text-blue-600">Click each WhatsApp button to send personalized reminders. You can also copy the summary below for broadcast messages.</p>
+            </div>
+
+            <div class="space-y-3 mb-6" id="reminderList">
+                <!-- Reminder items will be inserted here -->
+            </div>
+
+            <div class="border-t pt-4">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Broadcast Summary (Copy this for status/broadcast)</label>
+                    <textarea id="broadcastText" readonly class="w-full px-4 py-3 rounded-lg border border-gray-200 bg-gray-50 text-sm h-32 resize-none" placeholder="No customers need reminders..."></textarea>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="copyBroadcastText()" class="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        Copy Summary
+                    </button>
+                    <button onclick="sendAllReminders()" class="flex-1 px-4 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg font-medium hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><line x1="12" y1="11" x2="12" y2="11"/><line x1="8" y1="11" x2="8" y2="11"/><line x1="16" y1="11" x2="16" y2="11"/></svg>
+                        Open All WhatsApp (Sequential)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div id="customerModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-md p-6 shadow-2xl transform transition-all scale-100">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800" id="modalTitle">Add New Customer</h2>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            
+            <form id="customerForm" onsubmit="saveCustomer(event)">
+                <input type="hidden" id="customerId">
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                        <input type="text" id="customerName" required 
+                            class="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                            placeholder="e.g. John Doe">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">House Number</label>
+                        <input type="text" id="houseNumber" required 
+                            class="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                            placeholder="e.g. A12, Block 5, Room 3">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
+                        <input type="tel" id="mobileNumber" required 
+                            class="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                            placeholder="e.g. 0712 345 678">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Monthly Amount (Ksh)</label>
+                        <input type="number" id="monthlyAmount" required min="0" 
+                            class="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                            placeholder="Monthly fee e.g. 1000">
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Amount Paid (Ksh)</label>
+                            <input type="number" id="amountPaid" required min="0" 
+                                class="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all"
+                                placeholder="Amount paid">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Payment Date</label>
+                            <input type="date" id="paymentDate" required 
+                                class="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition-all">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="closeModal()" 
+                        class="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" 
+                        class="flex-1 px-4 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg font-medium hover:shadow-lg transition-all">
+                        Save Customer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+
+        // Data Store - migrate old data if needed
+        let customers = JSON.parse(localStorage.getItem('braveenCustomers')) || [];
+        
+        // Migration: Add monthlyAmount to old records if missing
+        customers = customers.map(c => ({
+            ...c,
+            monthlyAmount: c.monthlyAmount || c.amountPaid || 1000
+        }));
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCustomers();
+            updateStats();
+            
+            // Set today's date as default
+            document.getElementById('paymentDate').valueAsDate = new Date();
+        });
+
+        // Calculate due date (30 days from payment date)
+        function calculateDueDate(paymentDate) {
+            const date = new Date(paymentDate);
+            date.setDate(date.getDate() + 30);
+            return date;
+        }
+
+        // Calculate days remaining
+        function getDaysRemaining(dueDate) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const due = new Date(dueDate);
+            due.setHours(0, 0, 0, 0);
+            
+            const diffTime = due - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays;
+        }
+
+        // Get status color and text
+        function getStatusInfo(daysRemaining) {
+            if (daysRemaining < 0) {
+                return {
+                    color: 'red',
+                    bg: 'bg-red-50',
+                    border: 'border-red-200',
+                    text: 'text-red-700',
+                    label: 'OVERDUE',
+                    icon: 'alert-triangle'
+                };
+            } else if (daysRemaining <= 3) {
+                return {
+                    color: 'yellow',
+                    bg: 'bg-yellow-50',
+                    border: 'border-yellow-200',
+                    text: 'text-yellow-700',
+                    label: 'DUE SOON',
+                    icon: 'alert-circle'
+                };
+            } else {
+                return {
+                    color: 'green',
+                    bg: 'bg-green-50',
+                    border: 'border-green-200',
+                    text: 'text-green-700',
+                    label: 'ACTIVE',
+                    icon: 'check-circle'
+                };
+            }
+        }
+
+        // Render customers
+        function renderCustomers(filterText = '') {
+            const grid = document.getElementById('customerGrid');
+            const emptyState = document.getElementById('emptyState');
+            
+            const filtered = customers.filter(c => 
+                c.name.toLowerCase().includes(filterText.toLowerCase()) ||
+                c.houseNumber.toLowerCase().includes(filterText.toLowerCase()) ||
+                c.mobileNumber.includes(filterText)
+            );
+            
+            if (filtered.length === 0 && customers.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+            
+            grid.innerHTML = filtered.map(customer => {
+                const dueDate = calculateDueDate(customer.paymentDate);
+                const daysRemaining = getDaysRemaining(dueDate);
+                const status = getStatusInfo(daysRemaining);
+                const isOverdue = daysRemaining < 0;
+                const monthlyAmount = parseFloat(customer.monthlyAmount) || parseFloat(customer.amountPaid) || 0;
+                const amountPaid = parseFloat(customer.amountPaid) || 0;
+                const balance = monthlyAmount - amountPaid;
+                const hasBalance = balance > 0;
+                const whatsappNumber = customer.mobileNumber.replace(/[^0-9]/g, '').replace(/^0/, '254');
+                const whatsappLink = `https://wa.me/${whatsappNumber}?text=Hello ${encodeURIComponent(customer.name)}, your WiFi payment of Ksh ${monthlyAmount.toLocaleString()} is due. Current balance: Ksh ${balance.toLocaleString()}. Please make payment to continue enjoying our services.`;
+                
+                return `
+                    <div class="customer-card glass-panel rounded-xl p-6 shadow-lg border-l-4 ${isOverdue ? 'border-red-500' : (daysRemaining <= 3 ? 'border-yellow-500' : 'border-green-500')}">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-800">${customer.name}</h3>
+                                <p class="text-gray-500 text-sm flex items-center gap-1 mt-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                    House ${customer.houseNumber}
+                                </p>
+                            </div>
+                            <div class="${status.bg} ${status.text} px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 ${isOverdue ? 'pulse-alert' : ''}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3">
+                                    ${status.icon === 'alert-triangle' ? '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' : 
+                                     status.icon === 'alert-circle' ? '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>' : 
+                                     '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>'}
+                                </svg>
+                                ${status.label}
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-3 mb-4">
+                            <div class="flex items-center justify-between bg-gray-50 p-2 rounded-lg">
+                                <span class="text-sm text-gray-600">Monthly Fee:</span>
+                                <span class="text-sm font-bold text-gray-800">Ksh ${monthlyAmount.toLocaleString()}</span>
+                            </div>
+                            
+                            <div class="flex items-center justify-between ${hasBalance ? 'bg-red-50' : 'bg-green-50'} p-2 rounded-lg">
+                                <span class="text-sm ${hasBalance ? 'text-red-600' : 'text-green-600'}">Paid:</span>
+                                <span class="text-sm font-bold ${hasBalance ? 'text-red-600' : 'text-green-600'}">Ksh ${amountPaid.toLocaleString()}</span>
+                            </div>
+                            
+                            ${hasBalance ? `
+                            <div class="flex items-center justify-between bg-red-100 p-2 rounded-lg border border-red-200">
+                                <span class="text-sm font-medium text-red-700 flex items-center gap-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                    Balance:
+                                </span>
+                                <span class="text-sm font-bold text-red-700">Ksh ${balance.toLocaleString()}</span>
+                            </div>
+                            ` : `
+                            <div class="flex items-center justify-between bg-green-100 p-2 rounded-lg border border-green-200">
+                                <span class="text-sm font-medium text-green-700 flex items-center gap-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                    Status:
+                                </span>
+                                <span class="text-sm font-bold text-green-700">Fully Paid</span>
+                            </div>
+                            `}
+                            
+                            <div class="flex items-center gap-3 text-gray-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-gray-400"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <span class="text-sm">${customer.mobileNumber}</span>
+                                <a href="${whatsappLink}" target="_blank" 
+                                    class="ml-auto flex items-center gap-1 bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded-full text-xs font-medium transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                    WhatsApp
+                                </a>
+                            </div>
+                            
+                            <div class="flex items-center gap-3 text-gray-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-gray-400"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                                <span class="text-sm">Paid: ${new Date(customer.paymentDate).toLocaleDateString('en-GB')}</span>
+                            </div>
+                            <div class="flex items-center gap-3 text-gray-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-gray-400"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                <span class="text-sm">Due: ${dueDate.toLocaleDateString('en-GB')}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="border-t pt-4 mt-4">
+                            <div class="flex justify-between items-center">
+                                <div class="${isOverdue ? 'text-red-600' : (daysRemaining <= 3 ? 'text-yellow-600' : 'text-green-600')} font-bold text-lg">
+                                    ${isOverdue ? `${Math.abs(daysRemaining)} days overdue` : `${daysRemaining} days remaining`}
+                                </div>
+                                <div class="flex gap-2">
+                                    <button onclick="editCustomer('${customer.id}')" 
+                                        class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Edit">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                    </button>
+                                    <button onclick="deleteCustomer('${customer.id}')" 
+                                        class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Delete">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                    </button>
+                                    <button onclick="renewPayment('${customer.id}')" 
+                                        class="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors" title="Renew Payment">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Re-initialize icons for new content if lucide is available
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('totalCustomers').textContent = customers.length;
+            
+            let active = 0;
+            let dueSoon = 0;
+            let overdue = 0;
+            
+            customers.forEach(customer => {
+                const days = getDaysRemaining(calculateDueDate(customer.paymentDate));
+                if (days < 0) overdue++;
+                else if (days <= 3) dueSoon++;
+                else active++;
+            });
+            
+            document.getElementById('activePayments').textContent = active;
+            document.getElementById('dueSoon').textContent = dueSoon;
+            document.getElementById('overdueCount').textContent = overdue;
+            
+            // Show browser notification for overdue if any
+            if (overdue > 0 && 'Notification' in window && Notification.permission === 'granted') {
+                new Notification('BRAVEEN WiFi Manager', {
+                    body: `${overdue} customer(s) have overdue payments!`,
+                    icon: 'https://cdn-icons-png.flaticon.com/512/2901/2901643.png'
+                });
+            }
+        }
+
+        // Modal functions
+        function openModal() {
+            document.getElementById('customerModal').classList.remove('hidden');
+            document.getElementById('customerForm').reset();
+            document.getElementById('customerId').value = '';
+            document.getElementById('modalTitle').textContent = 'Add New Customer';
+            document.getElementById('paymentDate').valueAsDate = new Date();
+        }
+
+        function closeModal() {
+            document.getElementById('customerModal').classList.add('hidden');
+        }
+
+        // Close modal on outside click
+        document.getElementById('customerModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // Close bulk reminder modal on outside click
+        document.getElementById('bulkReminderModal').addEventListener('click', function(e) {
+            if (e.target === this) closeBulkReminderModal();
+        });
+
+        // Bulk Reminder Functions
+        function openBulkReminderModal() {
+            const modal = document.getElementById('bulkReminderModal');
+            const listContainer = document.getElementById('reminderList');
+            const totalElement = document.getElementById('totalReminders');
+            const broadcastText = document.getElementById('broadcastText');
+            
+            // Filter customers who need reminders (due soon, overdue, or have balance)
+            const customersNeedingReminders = customers.filter(customer => {
+                const dueDate = calculateDueDate(customer.paymentDate);
+                const daysRemaining = getDaysRemaining(dueDate);
+                const monthlyAmount = parseFloat(customer.monthlyAmount) || parseFloat(customer.amountPaid) || 0;
+                const amountPaid = parseFloat(customer.amountPaid) || 0;
+                const balance = monthlyAmount - amountPaid;
+                
+                // Include if overdue, due soon (3 days), or has outstanding balance
+                return daysRemaining < 0 || daysRemaining <= 3 || balance > 0;
+            });
+            
+            totalElement.textContent = customersNeedingReminders.length;
+            
+            if (customersNeedingReminders.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-12 h-12 mx-auto mb-3 text-green-500"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        <p>No customers need reminders right now!</p>
+                        <p class="text-sm mt-1">All payments are up to date.</p>
+                    </div>
+                `;
+                broadcastText.value = "All WiFi payments are up to date! ✅";
+            } else {
+                let broadcastMessage = `*BRAVEEN WiFi Payment Reminders*\n\nDear Valued Customers,\n\nThis is a friendly reminder about your WiFi payment dues:\n\n`;
+                
+                listContainer.innerHTML = customersNeedingReminders.map((customer, index) => {
+                    const dueDate = calculateDueDate(customer.paymentDate);
+                    const daysRemaining = getDaysRemaining(dueDate);
+                    const monthlyAmount = parseFloat(customer.monthlyAmount) || parseFloat(customer.amountPaid) || 0;
+                    const amountPaid = parseFloat(customer.amountPaid) || 0;
+                    const balance = monthlyAmount - amountPaid;
+                    
+                    let statusText = '';
+                    let statusColor = '';
+                    let amountDue = 0;
+                    
+                    if (daysRemaining < 0) {
+                        statusText = `Overdue by ${Math.abs(daysRemaining)} days`;
+                        statusColor = 'text-red-600 bg-red-50 border-red-200';
+                        amountDue = balance > 0 ? balance : monthlyAmount;
+                    } else if (daysRemaining <= 3) {
+                        statusText = `Due in ${daysRemaining} days`;
+                        statusColor = 'text-yellow-600 bg-yellow-50 border-yellow-200';
+                        amountDue = balance > 0 ? balance : monthlyAmount;
+                    } else if (balance > 0) {
+                        statusText = 'Outstanding Balance';
+                        statusColor = 'text-orange-600 bg-orange-50 border-orange-200';
+                        amountDue = balance;
+                    }
+                    
+                    const whatsappNumber = customer.mobileNumber.replace(/[^0-9]/g, '').replace(/^0/, '254');
+                    const message = encodeURIComponent(
+                        `Hello ${customer.name},\n\nThis is a reminder from BRAVEEN WiFi regarding your payment:\n\n` +
+                        `📅 Status: ${statusText}\n` +
+                        `🏠 House: ${customer.houseNumber}\n` +
+                        `💰 Monthly Fee: Ksh ${monthlyAmount.toLocaleString()}\n` +
+                        `💳 Amount Paid: Ksh ${amountPaid.toLocaleString()}\n` +
+                        `⚠️ Balance Due: Ksh ${amountDue.toLocaleString()}\n\n` +
+                        `Please make your payment to avoid service interruption.\n\n` +
+                        `Payment methods: [Add your payment methods here]\n\n` +
+                        `Thank you!`
+                    );
+                    const whatsappLink = `https://wa.me/${whatsappNumber}?text=${message}`;
+                    
+                    // Add to broadcast message
+                    broadcastMessage += `${index + 1}. *${customer.name}* - House ${customer.houseNumber}\n` +
+                        `   Amount Due: Ksh ${amountDue.toLocaleString()} (${statusText})\n` +
+                        `   Contact: ${customer.mobileNumber}\n\n`;
+                    
+                    return `
+                        <div class="flex items-center justify-between p-4 rounded-xl border ${statusColor} hover:shadow-md transition-all">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-2 mb-1">
+                                    <h4 class="font-bold text-gray-800">${customer.name}</h4>
+                                    <span class="text-xs px-2 py-0.5 rounded-full bg-white/50 font-medium">${statusText}</span>
+                                </div>
+                                <p class="text-sm opacity-75">House ${customer.houseNumber} • ${customer.mobileNumber}</p>
+                                <p class="text-sm font-semibold mt-1">Amount Due: Ksh ${amountDue.toLocaleString()}</p>
+                            </div>
+                            <a href="${whatsappLink}" target="_blank" 
+                                class="ml-4 flex items-center gap-2 bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shrink-0"
+                                onclick="markReminderSent(this)">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                                Send
+                            </a>
+                        </div>
+                    `;
+                }).join('');
+                
+                broadcastMessage += `\nPlease make your payments promptly to avoid service interruption.\n\nThank you,\n*BRAVEEN WiFi Management*`;
+                broadcastText.value = broadcastMessage;
+            }
+            
+            modal.classList.remove('hidden');
+        }
+
+        function closeBulkReminderModal() {
+            document.getElementById('bulkReminderModal').classList.add('hidden');
+        }
+
+        function copyBroadcastText() {
+            const textarea = document.getElementById('broadcastText');
+            textarea.select();
+            textarea.setSelectionRange(0, 99999); // For mobile
+            navigator.clipboard.writeText(textarea.value).then(() => {
+                alert('Summary copied! You can paste this in a WhatsApp broadcast list or status.');
+            });
+        }
+
+        function markReminderSent(button) {
+            button.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Sent`;
+            button.classList.remove('bg-green-500', 'hover:bg-green-600');
+            button.classList.add('bg-gray-400', 'cursor-not-allowed');
+            button.onclick = null;
+        }
+
+        function sendAllReminders() {
+            const customersNeedingReminders = customers.filter(customer => {
+                const dueDate = calculateDueDate(customer.paymentDate);
+                const daysRemaining = getDaysRemaining(dueDate);
+                const monthlyAmount = parseFloat(customer.monthlyAmount) || parseFloat(customer.amountPaid) || 0;
+                const amountPaid = parseFloat(customer.amountPaid) || 0;
+                const balance = monthlyAmount - amountPaid;
+                return daysRemaining < 0 || daysRemaining <= 3 || balance > 0;
+            });
+            
+            if (customersNeedingReminders.length === 0) {
+                alert('No customers need reminders!');
+                return;
+            }
+            
+            if (confirm(`This will open ${customersNeedingReminders.length} WhatsApp chat tabs. Make sure to allow popups. Continue?`)) {
+                // Open first one immediately
+                let index = 0;
+                
+                function openNext() {
+                    if (index >= customersNeedingReminders.length) return;
+                    
+                    const customer = customersNeedingReminders[index];
+                    const dueDate = calculateDueDate(customer.paymentDate);
+                    const daysRemaining = getDaysRemaining(dueDate);
+                    const monthlyAmount = parseFloat(customer.monthlyAmount) || parseFloat(customer.amountPaid) || 0;
+                    const amountPaid = parseFloat(customer.amountPaid) || 0;
+                    const balance = monthlyAmount - amountPaid;
+                    const amountDue = balance > 0 ? balance : monthlyAmount;
+                    
+                    let statusText = '';
+                    if (daysRemaining < 0) statusText = `Overdue by ${Math.abs(daysRemaining)} days`;
+                    else if (daysRemaining <= 3) statusText = `Due in ${daysRemaining} days`;
+                    else statusText = 'Outstanding Balance';
+                    
+                    const whatsappNumber = customer.mobileNumber.replace(/[^0-9]/g, '').replace(/^0/, '254');
+                    const message = encodeURIComponent(
+                        `Hello ${customer.name},\n\nThis is a reminder from BRAVEEN WiFi regarding your payment:\n\n` +
+                        `📅 Status: ${statusText}\n` +
+                        `🏠 House: ${customer.houseNumber}\n` +
+                        `💰 Monthly Fee: Ksh ${monthlyAmount.toLocaleString()}\n` +
+                        `💳 Amount Paid: Ksh ${amountPaid.toLocaleString()}\n` +
+                        `⚠️ Balance Due: Ksh ${amountDue.toLocaleString()}\n\n` +
+                        `Please make your payment to avoid service interruption.\n\n` +
+                        `Payment methods: [Add your payment methods here]\n\n` +
+                        `Thank you!`
+                    );
+                    
+                    window.open(`https://wa.me/${whatsappNumber}?text=${message}`, '_blank');
+                    index++;
+                    
+                    // Open next after delay to prevent browser blocking
+                    if (index < customersNeedingReminders.length) {
+                        setTimeout(openNext, 500);
+                    }
+                }
+                
+                openNext();
+            }
+        }
+
+        // Save customer
+        function saveCustomer(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('customerId').value;
+            const monthlyAmount = parseFloat(document.getElementById('monthlyAmount').value) || 0;
+            const amountPaid = parseFloat(document.getElementById('amountPaid').value) || 0;
+            
+            const customerData = {
+                id: id || Date.now().toString(),
+                name: document.getElementById('customerName').value,
+                houseNumber: document.getElementById('houseNumber').value,
+                mobileNumber: document.getElementById('mobileNumber').value,
+                monthlyAmount: monthlyAmount,
+                amountPaid: amountPaid,
+                paymentDate: document.getElementById('paymentDate').value,
+                balance: monthlyAmount - amountPaid > 0 ? monthlyAmount - amountPaid : 0
+            };
+            
+            if (id) {
+                const index = customers.findIndex(c => c.id === id);
+                if (index !== -1) customers[index] = customerData;
+            } else {
+                customers.push(customerData);
+            }
+            
+            localStorage.setItem('braveenCustomers', JSON.stringify(customers));
+            closeModal();
+            renderCustomers();
+            updateStats();
+        }
+
+        // Edit customer
+        function editCustomer(id) {
+            const customer = customers.find(c => c.id === id);
+            if (!customer) return;
+            
+            document.getElementById('customerId').value = customer.id;
+            document.getElementById('customerName').value = customer.name;
+            document.getElementById('houseNumber').value = customer.houseNumber;
+            document.getElementById('mobileNumber').value = customer.mobileNumber;
+            document.getElementById('monthlyAmount').value = customer.monthlyAmount || customer.amountPaid;
+            document.getElementById('amountPaid').value = customer.amountPaid;
+            document.getElementById('paymentDate').value = customer.paymentDate;
+            
+            document.getElementById('modalTitle').textContent = 'Edit Customer';
+            document.getElementById('customerModal').classList.remove('hidden');
+        }
+
+        // Delete customer
+        function deleteCustomer(id) {
+            if (confirm('Are you sure you want to delete this customer?')) {
+                customers = customers.filter(c => c.id !== id);
+                localStorage.setItem('braveenCustomers', JSON.stringify(customers));
+                renderCustomers();
+                updateStats();
+            }
+        }
+
+        // Renew payment (quick update to today)
+        function renewPayment(id) {
+            const customer = customers.find(c => c.id === id);
+            if (!customer) return;
+            
+            const today = new Date().toISOString().split('T')[0];
+            const monthlyAmount = parseFloat(customer.monthlyAmount) || 0;
+            
+            // Reset payment to monthly amount (assuming full payment on renewal)
+            customer.paymentDate = today;
+            customer.amountPaid = monthlyAmount;
+            customer.balance = 0;
+            
+            localStorage.setItem('braveenCustomers', JSON.stringify(customers));
+            renderCustomers();
+            updateStats();
+            
+            // Show success feedback
+            alert(`Payment renewed for ${customer.name}! New due date is 30 days from today. Full payment of Ksh ${monthlyAmount.toLocaleString()} recorded.`);
+        }
+
+        // Filter customers
+        function filterCustomers() {
+            const searchText = document.getElementById('searchInput').value;
+            renderCustomers(searchText);
+        }
+
+        // Request notification permission on load
+        if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        // Close modal on Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeBulkReminderModal();
+            }
+        });
+    </script>
+</body>
+</html>
